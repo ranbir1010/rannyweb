@@ -24,9 +24,19 @@ audio{width:100%;margin:15px 0;color-scheme:dark}select{padding:12px;color:white
 .arcade button:hover{filter:brightness(1.25);color:white}
 .game p{margin:4px 0 9px}.game #game{width:min(100%,40dvh)}#bottom form{margin-top:6px}
 @media(max-width:550px){.arcade{grid-template-columns:1fr 1fr;gap:7px}.arcade button{min-width:0;min-height:118px}.arcade svg{margin:4px;width:33px;height:33px}.album{padding:16px}.album svg{width:48px;height:48px;padding:12px}.tabs button{padding:7px}.game p{font-size:14px}}
+#content{scrollbar-gutter:stable}
+.hit.webHit{overflow-wrap:anywhere;gap:6px;padding:16px 18px}
+.webHit small{color:#a6e2d9}.webHit strong{color:#d3c5ff;font-size:1.15rem}
+.provider{margin:12px 4px;font-size:14px}
+#panel.wide{padding:14px 18px;gap:8px}
+.wide #content{display:flex;flex-direction:column;gap:8px;scrollbar-gutter:auto}
+.wide iframe{flex:1;min-height:120px;margin:0}
+.wide #bottom{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.wide #bottom a{margin-left:auto;background:#ffffff0d}
+@media(max-width:540px){#panel.wide{padding:10px}.wide #bottom>*{font-size:14px;padding:9px}.tabs{gap:1px}.tabs button{font-size:13px}.hit.webHit{padding:13px}}
 </style>
 <canvas id=sky></canvas><div id="motion" aria-hidden="true"></div><nav></nav><aside><span id=date></span><b id=time></b><button id=full title="Full screen"></button></aside>
-<main><section id=home><h1>RannyWeb</h1><form id=search><input placeholder="Search or enter a URL" aria-label="Search or enter a URL" required autocomplete=off><kbd>/</kbd></form><div id=quick><span>Quick links</span></div></section>
+<main><section id=home><h1>RannyWeb</h1><form id=search><input placeholder="Search the web or enter a URL" aria-label="Search or enter a URL" required autocomplete=off><kbd>/</kbd></form><div id=quick><span>Quick links</span></div></section>
 <section id=panel hidden><header><h2></h2><button id=closePanel title=Close></button></header><div id=content></div><div id=bottom></div></section></main>
 <footer><span id=status></span><button id=historyBtn class=soft>History</button></footer>
 <script src="./explore.js"></script><script>
@@ -82,13 +92,17 @@ async function wiki(topic,search=false,host='en.wikipedia.org'){
  if(!page.extract)throw Error()
  return {title:page.title,source:root+'/wiki/'+encodeURIComponent(page.title.replaceAll(' ','_')),reply:page.extract.split('\n')[0],blocks:page.extract.split('\n').filter(Boolean).map(line=>line.startsWith('==')?['h3',line.replaceAll('=','').trim()]:['p',line])}
 }
-async function openPage(s,source="Wikipedia",term=""){
+async function openPage(s,source="Web",term="",back=null){
  if(!s)return
+ const direct=/^https?:\/\//i.test(s)
+ let u=direct?safeWebURL(s):/^[^\s/?#]+\.[^\s/?#]+(?:[/?#].*)?$/.test(s)?safeWebURL('https://'+s):null
+ if((direct&&!u)||(!u&&s.includes('@')&&!s.includes(' '))){
+ show('Address');add(content,'p','Enter a public web address without a username or password.');return
+ }
  sessionStorage.visits=JSON.stringify([s,...JSON.parse(sessionStorage.visits||'[]').filter(v=>v!==s)].slice(0,40))
- let u;try{u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!u.hostname.includes('.')||/\s/.test(s))throw Error()}catch{return results(s,source)}
- if(u.username||u.password){q.value='';return}
- if(!['en.wikipedia.org','simple.wikipedia.org'].includes(u.host)||!u.pathname.startsWith('/wiki/')){return preview(u)}
- let v=show('Reader');if(term)btn(bottom,'Results',()=>results(term,source));link(bottom,'Open original',u.href);let note=add(content,'p','Reading page…')
+ if(!u)return results(s,source)
+ if(!['en.wikipedia.org','simple.wikipedia.org'].includes(u.host)||!u.pathname.startsWith('/wiki/')){return preview(u,false,back)}
+ let v=show('Reader');if(back||term)btn(bottom,'Results',back||(()=>results(term,source)));link(bottom,'Open original',u.href);let note=add(content,'p','Reading page…')
  try{let d=await wiki(decodeURIComponent(u.pathname.slice(6)),false,u.host);if(!d.blocks.length)throw Error();if(v!==view)return;note.remove();add(content,'h2',d.title);for(let [t,s] of d.blocks)add(content,t==='p'?'p':'h3',s)}
  catch{note.textContent='This page has no readable text. Open the original below.'}
 }
@@ -114,7 +128,7 @@ function rooms(){
  btn(r,'Join room',join,'primary');btn(r,'New code',()=>code.value=crypto.randomUUID().slice(0,8))
 }
 function settings(){show('Settings','settings');let toggle=btn(content,motion.hidden?'Resume sky animation':'Pause sky animation',()=>{motion.hidden=!motion.hidden;localStorage.skyPaused=motion.hidden?'yes':'no';toggle.textContent=motion.hidden?'Resume sky animation':'Pause sky animation'})
-add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Search stays here. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
+add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Web searches go to Mwmbl and appear here. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
 function game(title,desc,start){show(title,'games');content.className='game';add(content,'p',desc);let note=add(content,'p');let row=add(bottom,'div','','row');btn(row,'Arcade',games);btn(row,'Restart',start,'primary');return note}
 function grid(n){let b=add(content,'div');b.id='board';b.style.gridTemplateColumns='repeat('+n+',1fr)';b.style.gridTemplateRows=b.style.gridTemplateColumns;return Array.from({length:n*n},(_,i)=>{let x=add(b,'button');x.ariaLabel='Tile '+(i+1);return x})}
 function pairs(){let note=game('Orbit pairs','Find all eight matching symbols.',pairs),tiles=grid(4),deck=Array.from('☀☁☂☃★☾♫♞'.repeat(2)).sort(()=>Math.random()-.5),first=-1,busy=false,moves=0,found=0

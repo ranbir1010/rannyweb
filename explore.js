@@ -25,13 +25,24 @@ function games(){
  }catch{hint.textContent='Enter a valid HTTPS game address.'}
  }
 }
-async function results(term,source='Wikipedia'){
+function safeWebURL(value){
+ try{
+ const u=new URL(value)
+ if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return null
+ u.protocol='https:'
+ return u
+ }catch{return null}
+}
+function webText(parts){
+ return Array.isArray(parts)?parts.map(p=>p.value||'').join(''):String(parts||'')
+}
+async function results(term,source='Web',saved=null){
  const v=show('Search')
  const form=add(content,'form'),field=add(form,'input')
  field.value=term;field.required=true;field.ariaLabel='Search';add(form,'button','Search')
  form.onsubmit=e=>{e.preventDefault();if(field.value.trim())openPage(field.value.trim(),source)}
  const tabs=add(content,'div','','tabs')
- for(let name of ['Wikipedia','Stack Overflow','Arcade','Music']){
+ for(let name of ['Web','Wikipedia','Stack Overflow','Arcade','Music']){
  btn(tabs,name,()=>results(term,name),source===name?'active':'')
  }
  const local=source==='Arcade'||source==='Music'
@@ -52,6 +63,45 @@ async function results(term,source='Wikipedia'){
  return
  }
  const note=add(list,'p','Searching '+source+'…')
+ if(source==='Web'){
+ const controller=new AbortController()
+ cleanup=()=>controller.abort()
+ try{
+ let hits=saved?.hits
+ if(!hits){
+ const response=await fetch('https://api.mwmbl.org/search/?'+new URLSearchParams({s:term}),{
+ credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
+ if(!response.ok)throw Error()
+ hits=await response.json()
+ }
+ if(view!==v)return
+ if(!Array.isArray(hits))throw Error()
+ const seen=new Set()
+ for(const hit of hits){
+ const u=safeWebURL(hit.url)
+ if(!u||seen.has(u.href))continue
+ seen.add(u.href)
+ const title=webText(hit.title).trim()||u.hostname
+ const summary=webText(hit.extract).trim()
+ const card=btn(list,'',()=>{
+ const position=content.scrollTop
+ const back=()=>results(term,'Web',{hits,position})
+ openPage(u.href,'Web',term,back)
+ },'hit webHit')
+ add(card,'small',u.hostname)
+ add(card,'strong',title)
+ if(summary)add(card,'span',summary.slice(0,320))
+ }
+ note.className='provider'
+ note.textContent=seen.size?'Web results from Mwmbl':'Mwmbl found no results. Try fewer words or another tab.'
+ if(saved)content.scrollTop=saved.position
+ }catch{
+ if(view!==v)return
+ note.textContent='Web search is unavailable right now. Retry or choose another tab.'
+ btn(list,'Retry',()=>results(term,'Web'))
+ }
+ return
+ }
  const wikiMode=source==='Wikipedia'
  try{
  const url=wikiMode?'https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',list:'search',srsearch:term,srlimit:12,format:'json',origin:'*'}):
@@ -78,17 +128,26 @@ async function results(term,source='Wikipedia'){
  }
  }catch{note.textContent=source+' is unavailable. Try another source or retry.';btn(list,'Retry',()=>results(term,source))}
 }
-function preview(u,isGame=false){
- show(isGame?'Game preview':'Page preview',isGame?'games':'home')
+function preview(u,isGame=false,back=null){
+ show(isGame?'Game preview':'Web viewer',isGame?'games':'home')
+ const panel=$('panel')
+ panel.classList.add('wide')
+ cleanup=()=>panel.classList.remove('wide')
  if(isGame)btn(bottom,'Arcade',games)
- $('panel').classList.add('wide')
- cleanup=()=>$('panel').classList.remove('wide')
- add(content,'small',u.hostname+' · Some sites prevent embedding. If blank, open the original.')
- link(bottom,'Open original',u.href)
+ if(back)btn(bottom,'Results',back,'primary')
+ const bar=add(content,'form')
+ const field=add(bar,'input')
+ field.value=u.href;field.ariaLabel='Search or enter another URL'
+ field.onfocus=()=>field.select()
+ add(bar,'button','Go')
+ bar.onsubmit=e=>{e.preventDefault();openPage(field.value.trim(),'Web','',back)}
  const f=add(content,'iframe')
  f.title=u.hostname;f.referrerPolicy='no-referrer'
  f.setAttribute('sandbox','allow-scripts allow-forms allow-presentation')
  f.src=u.href
+ add(content,'small','If the site blocks this preview, use Open original. Use the original site for sign-ins.')
+ btn(bottom,'Reload',()=>{f.src=u.href})
+ link(bottom,'Open original',u.href)
 }
 let player=new Audio(),current=-1,updatePlayer=()=>{}
 function playTrack(i){
