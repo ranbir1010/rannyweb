@@ -10,12 +10,26 @@ aside,footer{position:fixed;right:36px;font-size:14px;color:#e4e2fa}aside{top:28
 #motion b:before{content:"";position:absolute;width:4px;height:4px;top:-1px;background:white;border-radius:50%;box-shadow:0 0 9px 3px #a19bff}
 @keyframes meteor{0%{opacity:0;transform:rotate(-32deg) translateX(0) scaleX(.15)}3%,9%{opacity:1}16%,100%{opacity:0;transform:rotate(-32deg) translateX(-30vmin) scaleX(1.25)}}
 @media(prefers-reduced-motion:reduce){#motion{display:none}}
+
+#panel.wide{width:100%}iframe{border:0;background:white;width:100%;height:calc(100% - 52px);margin-top:10px;border-radius:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}.tabs button{font-size:14px;padding:10px}
+.hit,.song{display:flex;width:100%;padding:16px;text-align:left;margin:7px 0;background:#ffffff07}
+.hit{align-items:flex-start;flex-direction:column;line-height:1.45}.hit span{color:#cdcae5;font-size:15px}.hit strong{color:#c7b7ff;font-size:18px}
+.song{justify-content:space-between}.album{background:linear-gradient(120deg,#192961,#553282,#9b507b);border-radius:18px;padding:25px;display:flex;gap:20px;align-items:center}.album svg{width:70px;height:70px;padding:19px;border-radius:50%;background:#18123699}.album span{display:block;margin-top:6px}
+audio{width:100%;margin:15px 0;color-scheme:dark}select{padding:12px;color:white;background:#292541;border:1px solid #ffffff40;border-radius:10px;font:inherit;max-width:100%}
+.arcade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px}
+.arcade button{min-height:145px;position:relative;overflow:hidden;font-weight:600}
+.arcade button:first-child{background:linear-gradient(155deg,#6345bb,#ca5385)}
+.arcade button:nth-child(4){background:linear-gradient(155deg,#1d7a79,#15224a)}
+.arcade button:hover{filter:brightness(1.25);color:white}
+.game p{margin:4px 0 9px}.game #game{width:min(100%,40dvh)}#bottom form{margin-top:6px}
+@media(max-width:550px){.arcade{grid-template-columns:1fr 1fr;gap:7px}.arcade button{min-width:0;min-height:118px}.arcade svg{margin:4px;width:33px;height:33px}.album{padding:16px}.album svg{width:48px;height:48px;padding:12px}.tabs button{padding:7px}.game p{font-size:14px}}
 </style>
 <canvas id=sky></canvas><div id="motion" aria-hidden="true"></div><nav></nav><aside><span id=date></span><b id=time></b><button id=full title="Full screen"></button></aside>
 <main><section id=home><h1>RannyWeb</h1><form id=search><input placeholder="Search or enter a URL" aria-label="Search or enter a URL" required autocomplete=off><kbd>/</kbd></form><div id=quick><span>Quick links</span></div></section>
 <section id=panel hidden><header><h2></h2><button id=closePanel title=Close></button></header><div id=content></div><div id=bottom></div></section></main>
 <footer><span id=status></span><button id=historyBtn class=soft>History</button></footer>
-<script>
+<script src="./explore.js"></script><script>
 const $=id=>document.getElementById(id),content=$('content'),bottom=$('bottom'),q=$('search').querySelector('input')
 const paths={moon:'M21 14A9.5 9.5 0 0 1 10 3a9.6 9.6 0 1 0 11 11Z',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',games:'M8 6h8q4 0 5 6l1 5q0 5-5 1l-2-2H9l-2 2q-5 4-5-1l1-5q1-6 5-6ZM6 11h4M8 9v4m7-2h.1m2.8-2h.1',ai:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6ZM20 2v4m-2-2h4',chat:'M4 4h16q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 1-2ZM8 11h.1m4 0h.1m4 0h.1',music:'M10 17V6l11-3v12M10 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',settings:'M4 6h7m5 0h4M4 12h2m5 0h9M4 18h10m5 0h1M11 4h5v4h-5ZM6 10h5v4H6Zm8 6h5v4h-5Z',search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l6 6',close:'M5 5l14 14M19 5L5 19',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',history:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l3 2',grid:'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',play:'M3 7q0-3 4-3h10q4 0 4 3v10q0 3-4 3H7q-4 0-4-3ZM10 9v6l5-3Z',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',code:'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18'}
 function icon(n){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>'}
@@ -52,8 +66,8 @@ $('closePanel').innerHTML=icon('close');$('closePanel').onclick=home
 $('historyBtn').insertAdjacentHTML('afterbegin',icon('history'))
 $('historyBtn').onclick=()=>{show('History');let list=JSON.parse(sessionStorage.visits||'[]');if(!list.length)add(content,'p','Searches and pages you open here will appear in this tab.');for(let s of list)btn(add(content,'p'),s,()=>openPage(s));if(list.length)btn(bottom,'Clear history',()=>{sessionStorage.removeItem('visits');home()})}
 $('search').insertAdjacentHTML('afterbegin',icon('search'))
-for(let [s,i,u] of [['YouTube','play','youtube.com'],['GitHub','code','github.com'],['Wikipedia','book','en.wikipedia.org/wiki/Earth'],['Games','games'],['AI Chat','ai']]){
-let b=btn($('quick'),s,u?()=>openPage(u):s=='Games'?games:ai,'');b.insertAdjacentHTML('afterbegin',icon(i))}
+for(let [s,i,u] of [['Music','music'],['Code','code','https://stackoverflow.com'],['Wikipedia','book','en.wikipedia.org/wiki/Earth'],['Games','games'],['AI Chat','ai']]){
+let b=btn($('quick'),s,s==='Code'?()=>results('javascript','Stack Overflow'):u?()=>openPage(u):s=='Games'?games:s=='Music'?music:ai,'');b.insertAdjacentHTML('afterbegin',icon(i))}
 $('search').onsubmit=e=>{e.preventDefault();openPage(q.value.trim())}
 addEventListener('keydown',e=>{if(e.key=='Escape')home();if(e.key=='/'&&!$('home').hidden&&document.activeElement!==q){e.preventDefault();q.focus()}})
 async function wiki(topic,search=false,host='en.wikipedia.org'){
@@ -68,31 +82,18 @@ async function wiki(topic,search=false,host='en.wikipedia.org'){
  if(!page.extract)throw Error()
  return {title:page.title,source:root+'/wiki/'+encodeURIComponent(page.title.replaceAll(' ','_')),reply:page.extract.split('\n')[0],blocks:page.extract.split('\n').filter(Boolean).map(line=>line.startsWith('==')?['h3',line.replaceAll('=','').trim()]:['p',line])}
 }
-async function openPage(s){
+async function openPage(s,source="Wikipedia",term=""){
  if(!s)return
  sessionStorage.visits=JSON.stringify([s,...JSON.parse(sessionStorage.visits||'[]').filter(v=>v!==s)].slice(0,40))
- let u;try{u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!u.hostname.includes('.')||/\s/.test(s))throw Error()}catch{window.open('https://www.google.com/search?q='+encodeURIComponent(s),'_blank','noopener');return}
+ let u;try{u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!u.hostname.includes('.')||/\s/.test(s))throw Error()}catch{return results(s,source)}
  if(u.username||u.password){q.value='';return}
- if(!['en.wikipedia.org','simple.wikipedia.org'].includes(u.host)||!u.pathname.startsWith('/wiki/')){window.open(u.href,'_blank','noopener');return}
- let v=show('Reader');link(bottom,'Open original',u.href);let note=add(content,'p','Reading page…')
+ if(!['en.wikipedia.org','simple.wikipedia.org'].includes(u.host)||!u.pathname.startsWith('/wiki/')){return preview(u)}
+ let v=show('Reader');if(term)btn(bottom,'Results',()=>results(term,source));link(bottom,'Open original',u.href);let note=add(content,'p','Reading page…')
  try{let d=await wiki(decodeURIComponent(u.pathname.slice(6)),false,u.host);if(!d.blocks.length)throw Error();if(v!==view)return;note.remove();add(content,'h2',d.title);for(let [t,s] of d.blocks)add(content,t==='p'?'p':'h3',s)}
  catch{note.textContent='This page has no readable text. Open the original below.'}
 }
 function composer(label,send){let f=add(bottom,'form'),i=add(f,'input');i.placeholder=label;i.required=true;i.maxLength=800;let b=add(f,'button','Send');f.onsubmit=async e=>{e.preventDefault();let s=i.value.trim();if(!s||b.disabled)return;b.disabled=true;i.value='';try{await send(s)}catch{i.value=s;add(f.parentNode||f,'small','Could not send. Try again.')}finally{b.disabled=false;i.focus()}};return i}
-let model,thread=JSON.parse(sessionStorage.thread||'[]')
-function ai(){
- let v=show('AI chat','ai'),box=add(content,'div');let label=add(box,'small','Research mode · Looks up topics on Wikipedia. Queries go to Wikipedia. Ask about a topic like Saturn or photosynthesis.')
- if(window.LanguageModel?.availability)LanguageModel.availability().then(a=>{if(a==='available')label.textContent='Local AI · Using your browser’s language model.'}).catch(()=>{})
- function draw({s,mine,source}){let b=add(box,'div',s,'bubble'+(mine?' mine':''));if(source)link(b,'Wikipedia',source);content.scrollTop=content.scrollHeight;return b}
- thread.forEach(draw)
- btn(bottom,'New chat',()=>{thread=[];model=undefined;sessionStorage.removeItem('thread');ai()},'')
- let input=composer('Ask a question…',async s=>{
- let user={s,mine:true};draw(user);let wait=draw({s:'Thinking…'}),reply,source
- try{if(window.LanguageModel&&await LanguageModel.availability()==='available'){model??=await LanguageModel.create();reply=await model.prompt(s)}}catch{}
- if(!reply&&model){reply='The local model could not answer. Try a different question.'}if(!reply){try{let d=await wiki(s,true);reply=d.reply;source=d.source}catch{reply='I couldn’t find a matching article. Try a specific topic or name.'}}
- if(v!==view)return;wait.remove();let a={s:reply,source};draw(a);thread.push(user,a);thread=thread.slice(-40);sessionStorage.thread=JSON.stringify(thread)})
- if(!thread.length){let row=add(box,'p','','row');for(let s of ['What is gravity?','Explain DNA','Who was Ada Lovelace?'])btn(row,s,()=>{input.value=s;input.form.requestSubmit();row.remove()})}
-}
+let thread=JSON.parse(sessionStorage.thread||'[]')
 function rooms(){
  show('Local chat','chat');add(content,'p','Choose a nickname and a room code. Messages are shared only between open RannyWeb tabs in this browser. They disappear when you leave the room.')
  let r=add(content,'div','','row'),n=add(r,'input'),code=add(r,'input');n.placeholder='Nickname';n.maxLength=22;n.value=localStorage.nick||'';code.placeholder='Room code';code.value=localStorage.room||crypto.randomUUID().slice(0,8);let hint=add(content,'p')
@@ -112,16 +113,8 @@ function rooms(){
  composer('Message room…',body=>{channel.postMessage({name,body});display({name,body},true)})}
  btn(r,'Join room',join,'primary');btn(r,'New code',()=>code.value=crypto.randomUUID().slice(0,8))
 }
-let audio,timer
-function music(){
- show('Night radio','music');add(content,'p','Original ambient loops · Generated in your browser');let row=add(content,'div','','row'),note=add(content,'p',audio?'Playing':'Choose a soundscape')
- function stop(){clearInterval(timer);audio?.close();audio=null;note.textContent='Stopped'}
- for(let [s,root] of [['Moonlit keys',220],['Deep space',130.81],['Blue hour',196]])btn(row,s,()=>{stop();audio=new AudioContext();note.textContent='Playing · '+s;let k=0;function play(){let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=root*2**([0,7,12,16,14,7,19,12,5,12,16,19,14,9,7,4][k++%16]/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.18);g.gain.exponentialRampToValueAtTime(.0001,t+3);o.connect(g).connect(audio.destination);o.start();o.stop(t+3)}play();timer=setInterval(play,root===220?460:740)},'tile').insertAdjacentHTML('afterbegin',icon('music'))
- btn(bottom,'Stop music',stop)
-}
 function settings(){show('Settings','settings');let toggle=btn(content,motion.hidden?'Resume sky animation':'Pause sky animation',()=>{motion.hidden=!motion.hidden;localStorage.skyPaused=motion.hidden?'yes':'no';toggle.textContent=motion.hidden?'Resume sky animation':'Pause sky animation'})
-add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Web searches open Google. English and Simple English Wikipedia articles open in the text reader. Other links open directly in a new tab.')}
-function games(){show('Arcade','games');add(content,'p','Pick a game');let r=add(content,'div','','row');for(let [s,i,f] of [['Meteor run','moon',run],['Orbit pairs','grid',pairs],['Lights out','ai',lights]])btn(r,s,f,'tile').insertAdjacentHTML('afterbegin',icon(i))}
+add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Search stays here. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
 function game(title,desc,start){show(title,'games');content.className='game';add(content,'p',desc);let note=add(content,'p');let row=add(bottom,'div','','row');btn(row,'Arcade',games);btn(row,'Restart',start,'primary');return note}
 function grid(n){let b=add(content,'div');b.id='board';b.style.gridTemplateColumns='repeat('+n+',1fr)';b.style.gridTemplateRows=b.style.gridTemplateColumns;return Array.from({length:n*n},(_,i)=>{let x=add(b,'button');x.ariaLabel='Tile '+(i+1);return x})}
 function pairs(){let note=game('Orbit pairs','Find all eight matching symbols.',pairs),tiles=grid(4),deck=Array.from('☀☁☂☃★☾♫♞'.repeat(2)).sort(()=>Math.random()-.5),first=-1,busy=false,moves=0,found=0
