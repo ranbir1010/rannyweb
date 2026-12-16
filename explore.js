@@ -36,12 +36,59 @@ function safeWebURL(value){
 function webText(parts){
  return Array.isArray(parts)?parts.map(p=>p.value||'').join(''):String(parts||'')
 }
+
+function queryParts(term){
+ const scope=term.match(/(?:^|\s)site:([a-z0-9.-]+)(?=\s|$)/i)
+ const query=term.replace(scope?.[0]||'',' ').trim()||scope?.[1]||term
+ const words=[...new Set(query.toLowerCase().match(/[\p{L}\p{N}+#]+/gu)||[])]
+ const keys=words.filter(w=>! /^(a|the|of|and|or|to|with|do|can|please|find|for|in|is|on|me|i|how|what|where|are|best|some|you|that|my|an|does|from|which|why)$/.test(w))
+ const shorter=keys.slice(0,6).join(' ')
+ const queries=[query]
+ if(words.length>=4&&shorter&&shorter!==query.toLowerCase())queries.push(shorter)
+ return {domain:scope?.[1].toLowerCase(),keys,queries}
+}
+async function fetchWeb(query,signal){
+ const res=await fetch('https://api.mwmbl.org/search/?'+new URLSearchParams({s:query}),{
+ credentials:'omit',referrerPolicy:'no-referrer',signal})
+ if(!res.ok)throw Error()
+ const data=await res.json()
+ if(!Array.isArray(data))throw Error()
+ return data
+}
+async function webSearch(term,signal){
+ const {domain,keys,queries}=queryParts(term)
+ if(domain)queries.splice(1,1,domain+' '+queries[0])
+ const batches=await Promise.allSettled(queries.map(q=>fetchWeb(q,signal)))
+ if(batches.every(r=>r.status==='rejected'))throw Error()
+ const ranked=new Map()
+ for(const [j,batch] of batches.entries()){
+ if(batch.status!=='fulfilled')continue
+ for(const [index,hit] of batch.value.entries()){
+ const u=safeWebURL(hit.url)
+ if(!u||domain&&u.hostname!==domain&&!u.hostname.endsWith('.'+domain))continue
+ const title=webText(hit.title).trim()||u.hostname
+ const summary=webText(hit.extract).trim()
+ const head=(title+' '+u.hostname).toLowerCase()
+ const text=(summary+' '+u.pathname).toLowerCase()
+ const relevance=keys.reduce((n,k)=>n+(head.includes(k)?3:text.includes(k)?1:0),0)
+ const score=4/(1+index*.16)+(j===0 ? 0.7 : 0)+relevance
+ const key=u.href.split('#')[0].replace(/\/$/,'')
+ const old=ranked.get(key)
+ if(!old||old.score<score)ranked.set(key,{title,summary,u,score})
+ }
+ }
+ return [...ranked.values()].sort((a,b)=>b.score-a.score)
+}
 async function results(term,source='Web',saved=null){
  const v=show('Search')
- const form=add(content,'form'),field=add(form,'input')
+ $('panel').classList.add('searching')
+ const controller=new AbortController()
+ cleanup=()=>{controller.abort();$('panel').classList.remove('searching')}
+ const tools=add(content,'div','','searchTools')
+ const form=add(tools,'form'),field=add(form,'input')
  field.value=term;field.required=true;field.ariaLabel='Search';add(form,'button','Search')
  form.onsubmit=e=>{e.preventDefault();if(field.value.trim())openPage(field.value.trim(),source)}
- const tabs=add(content,'div','','tabs')
+ const tabs=add(tools,'div','','tabs')
  for(let name of ['Web','Wikipedia','Stack Overflow','Arcade','Music']){
  btn(tabs,name,()=>results(term,name),source===name?'active':'')
  }
@@ -64,42 +111,40 @@ async function results(term,source='Web',saved=null){
  }
  const note=add(list,'p','Searching '+source+'…')
  if(source==='Web'){
- const controller=new AbortController()
- cleanup=()=>controller.abort()
- try{
- let hits=saved?.hits
- if(!hits){
- const response=await fetch('https://api.mwmbl.org/search/?'+new URLSearchParams({s:term}),{
- credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
- if(!response.ok)throw Error()
- hits=await response.json()
+ const timeout=setTimeout(()=>controller.abort(),12000)
+ const alternative=()=>{
+ const foot=add(list,'div','','altSearch')
+ add(foot,'small','Want a different index?')
+ link(foot,'Search DuckDuckGo in a new tab','https://duckduckgo.com/?q='+encodeURIComponent(term))
  }
+ try{
+ const hits=saved?.hits||await webSearch(term,controller.signal)
  if(view!==v)return
- if(!Array.isArray(hits))throw Error()
- const seen=new Set()
- for(const hit of hits){
- const u=safeWebURL(hit.url)
- if(!u||seen.has(u.href))continue
- seen.add(u.href)
- const title=webText(hit.title).trim()||u.hostname
- const summary=webText(hit.extract).trim()
- const card=btn(list,'',()=>{
+ note.className='provider'
+ note.textContent=hits.length?hits.length+' web result'+(hits.length===1?'':'s')+' · Mwmbl':'No matching web results. Try a shorter phrase or another source.'
+ for(const {u,title,summary} of hits){
+ const row=add(list,'div','','webRow')
+ const card=btn(row,'',()=>{
  const position=content.scrollTop
  const back=()=>results(term,'Web',{hits,position})
  openPage(u.href,'Web',term,back)
  },'hit webHit')
- add(card,'small',u.hostname)
+ const host=add(card,'small',u.hostname)
+ if(u.pathname!=='/')host.append('  '+u.pathname)
  add(card,'strong',title)
  if(summary)add(card,'span',summary.slice(0,320))
+ const original=link(row,'Open ↗',u.href)
+ original.className='direct'
+ original.title='Open '+u.hostname+' in a new tab'
  }
- note.className='provider'
- note.textContent=seen.size?'Web results from Mwmbl':'Mwmbl found no results. Try fewer words or another tab.'
+ alternative()
  if(saved)content.scrollTop=saved.position
  }catch{
  if(view!==v)return
- note.textContent='Web search is unavailable right now. Retry or choose another tab.'
+ note.textContent='Could not reach Mwmbl. Check your connection or try another search provider.'
  btn(list,'Retry',()=>results(term,'Web'))
- }
+ alternative()
+ }finally{clearTimeout(timeout)}
  return
  }
  const wikiMode=source==='Wikipedia'
