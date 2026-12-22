@@ -78,6 +78,16 @@ body.open #panel{height:100%;max-height:100%;margin:auto}
 #content .providerActions a{padding:6px 10px;border-radius:20px;border:1px solid #ffffff22;text-decoration:none;font-size:13px;color:#e0d7ff}
 @media(max-height:600px){#engineNote{display:none}#engines{margin:6px 0}#quick{margin-top:0}}
 @media(max-width:460px){#engines button{padding:8px 12px}}
+#content .providerActions a,.direct{cursor:pointer}
+#content .webNotice{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:9px 12px;background:#ffffff0b;border-radius:13px}
+.webNotice div{flex:1;min-width:135px}
+.webNotice small{display:block;margin-top:3px}
+#content .webNotice a,.webExit{color:#18152a!important;text-decoration:none!important;background:#c6afff!important;font-weight:650;padding:10px 13px;font-size:14px}
+#content .readPage{flex:1;overflow:auto;padding:10px 5%;background:#11132a;border-radius:12px}
+.readPage p{max-width:70ch;margin:1em auto;font-size:17px;line-height:1.7;color:#e3e4fc}
+.readPage h3{max-width:58ch;margin:1em auto}
+.webNotice strong{overflow-wrap:anywhere}.webNotice a{flex:none}
+@media(max-width:550px){.webNotice small{font-size:12px}.webNotice strong{font-size:13px}.rowTools{min-width:68px}#content .providerActions small{width:100%}}
 </style>
 <canvas id=sky></canvas><div id="motion" aria-hidden="true"></div><nav></nav><aside><span id=date></span><b id=time></b><button id=full title="Full screen"></button></aside>
 <main><section id=home><h1>RannyWeb</h1><form id=search><input placeholder="Search the web or enter a URL" aria-label="Search or enter a URL" required autocomplete=off><button class="primary" type="submit">Search</button></form><div id=engines role="group" aria-label="Search engine"></div><small id=engineNote></small><div id=quick><span>Quick links</span></div></section>
@@ -133,7 +143,7 @@ function currentEngine(){return engines.includes(sessionStorage.rannyEngine)?ses
 function paintEngine(){
  const choice=currentEngine()
  Array.from($('engines').children).forEach((el,i)=>{el.classList.toggle('active',engines[i]===choice);el.setAttribute('aria-pressed',String(engines[i]===choice))})
- $('engineNote').textContent=choice==='Web'?'In-page web results from Mwmbl':choice+' results open in a new browser tab'
+ $('engineNote').textContent=choice==='Web'?'In-page web results from Mwmbl':'Continue to '+choice+' in this browser tab. Back returns here.'
  $('search').querySelector('button').textContent=choice==='Web'?'Search':'Search ↗'
 }
 for(const name of engines)btn($('engines'),name==='Web'?'Web':name+' ↗',()=>{
@@ -146,7 +156,7 @@ function submitQuery(s){
  if(!s)return
  const choice=currentEngine()
  if(choice==='Web'||/^(https?:\/\/|[^\s/?#]+\.[^\s/?#]+(?:[/?#].*)?$)/i.test(s))return openPage(s)
- window.open(engineURL(choice,s),'_blank','noopener,noreferrer')
+ visitHere(engineURL(choice,s))
 }
 $('search').onsubmit=e=>{e.preventDefault();submitQuery(q.value.trim())}
 addEventListener('keydown',e=>{if(e.key=='Escape')home();if(e.key=='/'&&!$('home').hidden&&document.activeElement!==q){e.preventDefault();q.focus()}})
@@ -173,9 +183,9 @@ async function openPage(s,source="Web",term="",back=null){
  sessionStorage.visits=JSON.stringify([s,...JSON.parse(sessionStorage.visits||'[]').filter(v=>v!==s)].slice(0,40))
  if(!u)return results(s,source)
  if(!['en.wikipedia.org','simple.wikipedia.org'].includes(u.host)||!u.pathname.startsWith('/wiki/')){return preview(u,false,back)}
- let v=show('Reader');record(decodeURIComponent(u.pathname.slice(6)).replaceAll('_',' '),u.href,()=>openPage(u.href,source,term,back),'page');if(back||term)btn(bottom,'Results',back||(()=>results(term,source)));link(bottom,'Open original',u.href);let note=add(content,'p','Reading page…')
+ let v=show('Reader');record(decodeURIComponent(u.pathname.slice(6)).replaceAll('_',' '),u.href,()=>openPage(u.href,source,term,back),'page');if(back||term)btn(bottom,'Results',back||(()=>results(term,source)));directLink(bottom,'Visit site',u.href);let note=add(content,'p','Reading page…')
  try{let d=await wiki(decodeURIComponent(u.pathname.slice(6)),false,u.host);if(!d.blocks.length)throw Error();if(v!==view)return;note.remove();add(content,'h2',d.title);for(let [t,s] of d.blocks)add(content,t==='p'?'p':'h3',s)}
- catch{note.textContent='This page has no readable text. Open the original below.'}
+ catch{note.textContent='This page has no readable text. Choose Visit site below.'}
 }
 function composer(label,send){let f=add(bottom,'form'),i=add(f,'input');i.placeholder=label;i.required=true;i.maxLength=800;let b=add(f,'button','Send');f.onsubmit=async e=>{e.preventDefault();let s=i.value.trim();if(!s||b.disabled)return;b.disabled=true;i.value='';try{await send(s)}catch{i.value=s;add(f.parentNode||f,'small','Could not send. Try again.')}finally{b.disabled=false;i.focus()}};return i}
 let thread=JSON.parse(sessionStorage.thread||'[]')
@@ -199,7 +209,7 @@ function rooms(){
  btn(r,'Join room',join,'primary');btn(r,'New code',()=>code.value=crypto.randomUUID().slice(0,8))
 }
 function settings(){show('Settings','settings');let toggle=btn(content,motion.hidden?'Resume sky animation':'Pause sky animation',()=>{motion.hidden=!motion.hidden;localStorage.skyPaused=motion.hidden?'yes':'no';toggle.textContent=motion.hidden?'Resume sky animation':'Pause sky animation'})
-add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Web searches use Mwmbl inside RannyWeb. Select Google or Brave to open searches in a new browser tab. This choice lasts for this session. For longer searches we may also look up the key words. Use site:example.org to narrow results. DuckDuckGo opens only when selected. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
+add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Web searches use Mwmbl inside RannyWeb. Google and Brave leave RannyWeb in this tab. Use browser Back to return. This choice lasts for this session. For longer searches we may also look up the key words. Use site:example.org to narrow results. DuckDuckGo opens only when selected. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
 function game(title,desc,start){show(title,'games');record(title,'',start);content.className='game';add(content,'p',desc);let note=add(content,'p');let row=add(bottom,'div','','row');btn(row,'Arcade',games);btn(row,'Restart',start,'primary');return note}
 function grid(n){let b=add(content,'div');b.id='board';b.style.gridTemplateColumns='repeat('+n+',1fr)';b.style.gridTemplateRows=b.style.gridTemplateColumns;return Array.from({length:n*n},(_,i)=>{let x=add(b,'button');x.ariaLabel='Tile '+(i+1);return x})}
 function pairs(){let note=game('Orbit pairs','Find all eight matching symbols.',pairs),tiles=grid(4),deck=Array.from('☀☁☂☃★☾♫♞'.repeat(2)).sort(()=>Math.random()-.5),first=-1,busy=false,moves=0,found=0

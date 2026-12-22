@@ -43,7 +43,7 @@ function setEngine(name){
  if(!['Web','Google','Brave'].includes(name))name='Web'
  $('engine').value=name
  sessionStorage.rannyEngine=name
- field.placeholder=name==='Web'?'Search the web or enter a URL':'Search '+name+' in a new tab or enter a URL'
+ field.placeholder=name==='Web'?'Search the web or enter a URL':'Search '+name+' here or enter a URL'
  for(const tab of tabs)tab.frame.contentWindow?.paintEngine?.()
 }
 $('engine').onchange=()=>{setEngine($('engine').value);field.focus()}
@@ -76,7 +76,7 @@ function newTab(value='',musicFirst=false){
  }
  tabs.push(t)
  frame.title='RannyWeb tab';frame.allow='autoplay; encrypted-media; fullscreen'
- frame.src='./pane.html?v=web5'
+ frame.src='./pane.html?v=web6'
  frame.onload=()=>{if(musicFirst){musicFirst=false;t.frame.contentWindow.music()}else if(t.initial){t.frame.contentWindow.submitQuery(t.initial);t.initial=''}}
  $('pages').append(frame)
  activate(t)
@@ -112,5 +112,33 @@ document.querySelector('form').onsubmit=e=>{
  else active.initial=s
  field.blur()
 }
-newTab('',location.hash==='#music')
+function saveForBack(){
+ const snapshot=tabs.map(t=>{
+ const e=t.stack[t.pos]
+ const prev=t.stack.slice(0,t.pos).reverse().find(x=>x.type?.startsWith('search-'))
+ return {last:prev?{term:prev.value,source:prev.type.slice(7)}:null,value:e?.value||'',type:e?.type,title:e?.title,scroll:t.frame.contentDocument?.getElementById('content')?.scrollTop||0}
+ })
+ history.replaceState({rannyReturn:snapshot,active:tabs.indexOf(active)},'')
+}
+const saved=history.state
+if(saved?.rannyReturn?.length&&performance.getEntriesByType('navigation')[0]?.type==='back_forward'){
+ history.replaceState(null,'')
+ for(const route of saved.rannyReturn){
+ newTab()
+ const t=active
+ t.frame.addEventListener('load',async()=>{
+ const w=t.frame.contentWindow
+ if(route.type?.startsWith('search-'))await w.results(route.value,route.type.slice(7))
+ else if(route.type==='page'){
+ const back=route.last?()=>w.results(route.last.term,route.last.source):null
+ if(back)t.stack.push({title:route.last.term,value:route.last.term,type:'search-'+route.last.source,restore:back}),t.pos++
+ await w.openPage(route.value,'Web','',back)
+ }
+ else if(route.title==='Music')w.music()
+ else if(route.title==='Arcade')w.games()
+ if(w.document.getElementById('content'))w.document.getElementById('content').scrollTop=route.scroll
+ },{once:true})
+ }
+ activate(tabs[saved.active]||tabs[0])
+}else newTab('',location.hash==='#music')
 </script></html>

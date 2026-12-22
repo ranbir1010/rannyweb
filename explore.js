@@ -55,6 +55,19 @@ async function fetchWeb(query,signal){
  if(!Array.isArray(data))throw Error()
  return data
 }
+function visitHere(url){
+ const u=safeWebURL(url)
+ if(!u)return
+ if(parent!==window&&parent.saveForBack)parent.saveForBack()
+ window.top.location.href=u.href
+}
+function directLink(el,title,url){
+ const a=link(el,title,url)
+ a.target='_top'
+ a.rel='noreferrer noopener'
+ a.addEventListener('click',()=>{if(parent!==window&&parent.saveForBack)parent.saveForBack()})
+ return a
+}
 function engineURL(name,term){
  const url=new URL(name==='Brave'?'https://search.brave.com/search':'https://www.google.com/search')
  url.searchParams.set('q',term)
@@ -123,17 +136,17 @@ async function results(term,source='Web',saved=null){
  const note=add(list,'p','Searching '+source+'…')
  if(source==='Web'){
  const more=add(tools,'div','','providerActions')
- add(more,'small','Other engines')
+ add(more,'small','Leave RannyWeb in this tab')
  for(const engine of ['Google','Brave']){
- const option=link(more,engine+' ↗',engineURL(engine,term))
- option.title='Search '+engine+' in a new browser tab'
+ const option=directLink(more,engine+' ↗',engineURL(engine,term))
+ option.title='Search '+engine+' in this browser tab'
  field.addEventListener('input',()=>option.href=engineURL(engine,field.value.trim()||term))
  }
  const timeout=setTimeout(()=>controller.abort(),12000)
  const alternative=()=>{
  const foot=add(list,'div','','altSearch')
  add(foot,'small','Want a different index?')
- link(foot,'Search DuckDuckGo in a new tab','https://duckduckgo.com/?q='+encodeURIComponent(term))
+ directLink(foot,'Continue to DuckDuckGo in this tab','https://duckduckgo.com/?q='+encodeURIComponent(term))
  }
  try{
  const hits=saved?.hits||await webSearch(term,controller.signal)
@@ -152,10 +165,10 @@ async function results(term,source='Web',saved=null){
  add(card,'strong',title)
  if(summary)add(card,'span',summary.slice(0,320))
  const actions=add(row,'div','','rowTools')
- if(parent!==window&&parent.newTab)btn(actions,'New tab',()=>parent.newTab(u.href),'')
- const original=link(actions,'Open ↗',u.href)
+ if(parent!==window&&parent.newTab)btn(actions,'+ Tab',()=>parent.newTab(u.href),'').title='Preview in a new RannyWeb tab'
+ const original=directLink(actions,'Visit site',u.href)
  original.className='direct'
- original.title='Open '+u.hostname+' in a new tab'
+ original.title='Leave RannyWeb to visit '+u.hostname+' in this browser tab'
  }
  alternative()
  if(saved)content.scrollTop=saved.position
@@ -184,7 +197,7 @@ async function results(term,source='Web',saved=null){
  else{
  show('Stack Overflow')
  btn(bottom,'Results',()=>results(term,source))
- link(bottom,'View answers',hit.link)
+ directLink(bottom,'View answers',hit.link)
  add(content,'h2',plain(hit.title));add(content,'p',summary)
  add(content,'small','Question by '+plain(hit.owner?.display_name||'Community')+' · Stack Overflow')
  link(content,'CC BY-SA '+(hit.content_license||'').split(' ').pop(),'https://creativecommons.org/licenses/by-sa/'+(hit.content_license||'CC BY-SA 4.0').split(' ').pop()+'/')
@@ -207,13 +220,58 @@ function preview(u,isGame=false,back=null){
  field.onfocus=()=>field.select()
  add(bar,'button','Go')
  bar.onsubmit=e=>{e.preventDefault();openPage(field.value.trim(),'Web','',back)}
+ const notice=add(content,'div','','webNotice')
+ const explain=add(notice,'div')
+ add(explain,'strong',u.hostname)
+ add(explain,'small','Blank or refused? Visit site opens the original in this browser tab. Use Back to return.')
+ directLink(notice,'Visit site',u.href)
  const f=add(content,'iframe')
  f.title=u.hostname;f.referrerPolicy='no-referrer'
  f.setAttribute('sandbox','allow-scripts allow-forms allow-presentation')
  f.src=u.href
- add(content,'small','If the site blocks this preview, use Open original. Use the original site for sign-ins.')
- btn(bottom,'Reload',()=>{f.src=u.href})
- link(bottom,'Open original',u.href)
+ const reader=add(content,'section','','readPage')
+ reader.hidden=true
+ let pending
+ cleanup=()=>{pending?.abort();panel.classList.remove('wide')}
+ const toggle=btn(bottom,'Read text',async()=>{
+ if(!reader.hidden){pending?.abort();reader.hidden=true;f.hidden=false;toggle.textContent='Read text';return}
+ f.hidden=true;reader.hidden=false;toggle.textContent='Show page'
+ if(reader.dataset.ready)return
+ reader.replaceChildren()
+ const hint=add(reader,'p','Looking for readable text…')
+ const ctrl=pending=new AbortController()
+ try{
+ const response=await fetch(u.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(10000)])})
+ if(!response.ok||!response.body)throw Error()
+ const type=response.headers.get('content-type')||''
+ if(!/^text\/(html|plain)/i.test(type))throw Error()
+ const stream=response.body.getReader(),decoder=new TextDecoder()
+ let bytes=0,text=''
+ while(true){
+ const {value,done}=await stream.read()
+ if(done)break
+ bytes+=value.length
+ if(bytes>3000000){await stream.cancel();throw Error()}
+ text+=decoder.decode(value,{stream:true})
+ }
+ text+=decoder.decode()
+ if(ctrl.signal.aborted)return
+ const template=document.createElement('template')
+ if(type.startsWith('text/plain')){
+ hint.textContent=text;hint.style.whiteSpace='pre-wrap'
+ }else{
+ template.innerHTML=text
+ template.content.querySelectorAll('script,style,nav,aside,form,footer,iframe,noscript,svg').forEach(n=>n.remove())
+ const root=template.content.querySelector('article,main')||template.content
+ const nodes=[...root.querySelectorAll('h1,h2,h3,p,li,pre')].filter(n=>n.textContent.trim()&&!n.querySelector('p,li'))
+ if(!nodes.length)throw Error()
+ hint.remove()
+ for(const node of nodes.slice(0,500))add(reader,node.tagName.startsWith('H')?'h3':'p',node.textContent.trim())
+ }
+ reader.dataset.ready='1'
+ }catch{if(!ctrl.signal.aborted)hint.textContent='This page does not provide readable text to RannyWeb. Choose Visit site to open the original here.'}
+ })
+ btn(bottom,'Reload',()=>{pending?.abort();f.src=u.href;reader.hidden=true;delete reader.dataset.ready;f.hidden=false;toggle.textContent='Read text'})
 }
 let localWorker,nano
 function ai(){
