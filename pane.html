@@ -69,12 +69,21 @@ body.open #panel{height:100%;max-height:100%;margin:auto}
 @media(max-width:550px){.rowTools{flex-direction:column}.rowTools button{font-size:12px}.streaming{padding:12px}}
  .musicTabs{margin:8px 0;gap:4px}.musicTabs button{padding:9px 13px}.streaming small{color:#e1e1f5}.streaming summary{cursor:pointer;margin:16px 0}.catalogItem{align-items:center;text-align:left;background:#070a204d;padding:10px;gap:12px}.catalogItem img{height:52px;width:52px;border-radius:9px}.catalogItem div{flex:1;min-width:0}.catalogItem strong,.catalogItem div small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.catalogItem strong{margin-bottom:4px}.catalogItem:hover{background:#141634aa}.streaming .spot{display:block;background:transparent}.streaming p:empty{display:none}
 @media(max-width:500px){.musicTabs button{padding:8px;font-size:14px}.catalogItem img{width:40px;height:40px}.catalogItem{gap:7px}.streaming form{gap:3px!important}.streaming input{font-size:15px}}
+#engines{display:flex;gap:6px;justify-content:center;margin:16px 0 6px}
+#engines button{border-radius:22px;padding:9px 16px;font-size:14px;background:#11142c77;border:1px solid #ffffff20;color:#eeeaff}
+#engines button.active{background:#372d5e;border-color:#b29aff;color:#fff}
+#engines button:hover{background:#554a86}#engineNote{color:#e1def2;font-size:13px}
+#quick{margin-top:14px}
+#content .providerActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 0}
+#content .providerActions a{padding:6px 10px;border-radius:20px;border:1px solid #ffffff22;text-decoration:none;font-size:13px;color:#e0d7ff}
+@media(max-height:600px){#engineNote{display:none}#engines{margin:6px 0}#quick{margin-top:0}}
+@media(max-width:460px){#engines button{padding:8px 12px}}
 </style>
 <canvas id=sky></canvas><div id="motion" aria-hidden="true"></div><nav></nav><aside><span id=date></span><b id=time></b><button id=full title="Full screen"></button></aside>
-<main><section id=home><h1>RannyWeb</h1><form id=search><input placeholder="Search Mwmbl or enter a URL" aria-label="Search or enter a URL" required autocomplete=off><button class="primary" type="submit">Search</button></form><div id=quick><span>Quick links</span></div></section>
+<main><section id=home><h1>RannyWeb</h1><form id=search><input placeholder="Search the web or enter a URL" aria-label="Search or enter a URL" required autocomplete=off><button class="primary" type="submit">Search</button></form><div id=engines role="group" aria-label="Search engine"></div><small id=engineNote></small><div id=quick><span>Quick links</span></div></section>
 <section id=panel hidden><header><h2></h2><button id=closePanel title=Close></button></header><div id=content></div><div id=bottom></div></section></main>
 <footer><span id=status></span><button id=historyBtn class=soft>History</button></footer>
-<link rel="stylesheet" href="./music.css"><script src="./mix.js"></script><script src="./music.js"></script><script src="./explore.js?v=music4"></script><script>
+<link rel="stylesheet" href="./music.css"><script src="./mix.js"></script><script src="./music.js"></script><script src="./explore.js?v=web5"></script><script>
 const $=id=>document.getElementById(id),content=$('content'),bottom=$('bottom'),q=$('search').querySelector('input')
 const paths={moon:'M21 14A9.5 9.5 0 0 1 10 3a9.6 9.6 0 1 0 11 11Z',home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',games:'M8 6h8q4 0 5 6l1 5q0 5-5 1l-2-2H9l-2 2q-5 4-5-1l1-5q1-6 5-6ZM6 11h4M8 9v4m7-2h.1m2.8-2h.1',ai:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6ZM20 2v4m-2-2h4',chat:'M4 4h16q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 1-2ZM8 11h.1m4 0h.1m4 0h.1',music:'M10 17V6l11-3v12M10 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',settings:'M4 6h7m5 0h4M4 12h2m5 0h9M4 18h10m5 0h1M11 4h5v4h-5ZM6 10h5v4H6Zm8 6h5v4h-5Z',search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l6 6',close:'M5 5l14 14M19 5L5 19',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',history:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l3 2',grid:'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',play:'M3 7q0-3 4-3h10q4 0 4 3v10q0 3-4 3H7q-4 0-4-3ZM10 9v6l5-3Z',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',code:'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18'}
 function icon(n){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n]+'"/></svg>'}
@@ -119,7 +128,27 @@ $('historyBtn').onclick=()=>{show('History');let list=JSON.parse(sessionStorage.
 $('search').insertAdjacentHTML('afterbegin',icon('search'))
 for(let [s,i,u] of [['Music','music'],['Code','code','https://stackoverflow.com'],['Wikipedia','book','en.wikipedia.org/wiki/Earth'],['Games','games'],['AI Chat','ai']]){
 let b=btn($('quick'),s,s==='Code'?()=>results('javascript','Stack Overflow'):u?()=>openPage(u):s=='Games'?games:s=='Music'?music:ai,'');b.insertAdjacentHTML('afterbegin',icon(i))}
-$('search').onsubmit=e=>{e.preventDefault();openPage(q.value.trim())}
+const engines=['Web','Google','Brave']
+function currentEngine(){return engines.includes(sessionStorage.rannyEngine)?sessionStorage.rannyEngine:'Web'}
+function paintEngine(){
+ const choice=currentEngine()
+ Array.from($('engines').children).forEach((el,i)=>{el.classList.toggle('active',engines[i]===choice);el.setAttribute('aria-pressed',String(engines[i]===choice))})
+ $('engineNote').textContent=choice==='Web'?'In-page web results from Mwmbl':choice+' results open in a new browser tab'
+ $('search').querySelector('button').textContent=choice==='Web'?'Search':'Search ↗'
+}
+for(const name of engines)btn($('engines'),name==='Web'?'Web':name+' ↗',()=>{
+ if(parent!==window&&parent.setEngine)parent.setEngine(name)
+ else{sessionStorage.rannyEngine=name;paintEngine()}
+ q.focus()
+},'')
+paintEngine()
+function submitQuery(s){
+ if(!s)return
+ const choice=currentEngine()
+ if(choice==='Web'||/^(https?:\/\/|[^\s/?#]+\.[^\s/?#]+(?:[/?#].*)?$)/i.test(s))return openPage(s)
+ window.open(engineURL(choice,s),'_blank','noopener,noreferrer')
+}
+$('search').onsubmit=e=>{e.preventDefault();submitQuery(q.value.trim())}
 addEventListener('keydown',e=>{if(e.key=='Escape')home();if(e.key=='/'&&!$('home').hidden&&document.activeElement!==q){e.preventDefault();q.focus()}})
 async function wiki(topic,search=false,host='en.wikipedia.org'){
  const root='https://'+host
@@ -170,7 +199,7 @@ function rooms(){
  btn(r,'Join room',join,'primary');btn(r,'New code',()=>code.value=crypto.randomUUID().slice(0,8))
 }
 function settings(){show('Settings','settings');let toggle=btn(content,motion.hidden?'Resume sky animation':'Pause sky animation',()=>{motion.hidden=!motion.hidden;localStorage.skyPaused=motion.hidden?'yes':'no';toggle.textContent=motion.hidden?'Resume sky animation':'Pause sky animation'})
-add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Web searches go to Mwmbl. For longer searches we may also look up the key words. Use site:example.org to narrow results. DuckDuckGo opens only when selected. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
+add(content,'h3','Sky color');let r=add(content,'p','','row');for(let [s,h] of [['Violet',0],['Ocean',-45],['Sunset',90]])btn(r,s,()=>{localStorage.hue=h;sky()});add(content,'p','Press / to search and Esc to return home. Web searches use Mwmbl inside RannyWeb. Select Google or Brave to open searches in a new browser tab. This choice lasts for this session. For longer searches we may also look up the key words. Use site:example.org to narrow results. DuckDuckGo opens only when selected. Wikipedia and Stack Overflow receive queries for their respective tabs. English and Simple English Wikipedia articles open in the text reader. Other URLs load in a preview when allowed.')}
 function game(title,desc,start){show(title,'games');record(title,'',start);content.className='game';add(content,'p',desc);let note=add(content,'p');let row=add(bottom,'div','','row');btn(row,'Arcade',games);btn(row,'Restart',start,'primary');return note}
 function grid(n){let b=add(content,'div');b.id='board';b.style.gridTemplateColumns='repeat('+n+',1fr)';b.style.gridTemplateRows=b.style.gridTemplateColumns;return Array.from({length:n*n},(_,i)=>{let x=add(b,'button');x.ariaLabel='Tile '+(i+1);return x})}
 function pairs(){let note=game('Orbit pairs','Find all eight matching symbols.',pairs),tiles=grid(4),deck=Array.from('☀☁☂☃★☾♫♞'.repeat(2)).sort(()=>Math.random()-.5),first=-1,busy=false,moves=0,found=0

@@ -26,9 +26,11 @@ input::placeholder{color:#aaa9c5}
 #pages{flex:1;min-height:0;position:relative}iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
 [hidden]{display:none!important}
 @media(max-width:650px){.mark,#home{display:none}header{padding:3px 5px 0}form{gap:0;padding:5px 4px}button{padding:7px}#address{padding:0 7px;gap:3px;margin:0}#address>svg{display:none}input{font-size:16px}#tabs{flex:1}.tab{max-width:46vw}}
+#engine{border:0;border-right:1px solid #ffffff24;color:#d7ccff;background:#10122b;font:600 13px system-ui;max-width:103px;padding:3px 6px;cursor:pointer;color-scheme:dark}
+@media(max-width:550px){#engine{max-width:80px;font-size:12px;padding-left:0}}
 </style>
 <header><div class="mark">RannyWeb</div><div id="tabs" aria-label="Open tabs"></div><button id="new" title="New tab"></button></header>
-<form><button id="back" type="button" title="Back"></button><button id="next" type="button" title="Forward"></button><button id="refresh" type="button" title="Reload"></button><button id="home" type="button" title="Home"></button><div id="address"><input placeholder="Search the web with Mwmbl or enter a URL" aria-label="Address or search" autocomplete="off" required><button title="Go"></button></div></form>
+<form><button id="back" type="button" title="Back"></button><button id="next" type="button" title="Forward"></button><button id="refresh" type="button" title="Reload"></button><button id="home" type="button" title="Home"></button><div id="address"><select aria-label="Search engine" id="engine"><option value="Web">Web</option><option value="Google">Google ↗</option><option value="Brave">Brave ↗</option></select><input placeholder="Search the web or enter a URL" aria-label="Address or search" autocomplete="off" required><button title="Go"></button></div></form>
 <div id="pages"></div>
 <script>
 const $=id=>document.getElementById(id),field=document.querySelector('input'),tabs=[]
@@ -37,6 +39,15 @@ const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[n]+'
 document.querySelector('.mark').insertAdjacentHTML('afterbegin',icon('moon'))
 document.querySelectorAll('button').forEach(b=>{b.innerHTML=icon(b.id||'find');b.setAttribute('aria-label',b.title)})
 let active
+function setEngine(name){
+ if(!['Web','Google','Brave'].includes(name))name='Web'
+ $('engine').value=name
+ sessionStorage.rannyEngine=name
+ field.placeholder=name==='Web'?'Search the web or enter a URL':'Search '+name+' in a new tab or enter a URL'
+ for(const tab of tabs)tab.frame.contentWindow?.paintEngine?.()
+}
+$('engine').onchange=()=>{setEngine($('engine').value);field.focus()}
+setEngine(sessionStorage.rannyEngine)
 function refresh(){
  const entry=active.stack[active.pos]
  field.value=entry?.value||''
@@ -65,8 +76,8 @@ function newTab(value='',musicFirst=false){
  }
  tabs.push(t)
  frame.title='RannyWeb tab';frame.allow='autoplay; encrypted-media; fullscreen'
- frame.src='./pane.html?v=music4'
- frame.onload=()=>{if(musicFirst){musicFirst=false;t.frame.contentWindow.music()}else if(t.initial){t.frame.contentWindow.openPage(t.initial);t.initial=''}}
+ frame.src='./pane.html?v=web5'
+ frame.onload=()=>{if(musicFirst){musicFirst=false;t.frame.contentWindow.music()}else if(t.initial){t.frame.contentWindow.submitQuery(t.initial);t.initial=''}}
  $('pages').append(frame)
  activate(t)
 }
@@ -97,7 +108,7 @@ field.onfocus=()=>field.select()
 document.querySelector('form').onsubmit=e=>{
  e.preventDefault();const s=field.value.trim()
  if(!s)return
- if(active.frame.contentWindow.openPage)active.frame.contentWindow.openPage(s)
+ if(active.frame.contentWindow.submitQuery)active.frame.contentWindow.submitQuery(s)
  else active.initial=s
  field.blur()
 }

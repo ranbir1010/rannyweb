@@ -55,6 +55,11 @@ async function fetchWeb(query,signal){
  if(!Array.isArray(data))throw Error()
  return data
 }
+function engineURL(name,term){
+ const url=new URL(name==='Brave'?'https://search.brave.com/search':'https://www.google.com/search')
+ url.searchParams.set('q',term)
+ return url.href
+}
 async function webSearch(term,signal){
  const {domain,keys,queries}=queryParts(term)
  if(domain)queries.splice(1,1,domain+' '+queries[0])
@@ -66,11 +71,15 @@ async function webSearch(term,signal){
  for(const [index,hit] of batch.value.entries()){
  const u=safeWebURL(hit.url)
  if(!u||domain&&u.hostname!==domain&&!u.hostname.endsWith('.'+domain))continue
+ if(/(^|\.)wikipedia\.org$/i.test(u.hostname)&&!domain)continue
  const title=webText(hit.title).trim()||u.hostname
  const summary=webText(hit.extract).trim()
  const head=(title+' '+u.hostname).toLowerCase()
  const text=(summary+' '+u.pathname).toLowerCase()
- const relevance=keys.reduce((n,k)=>n+(head.includes(k)?3:text.includes(k)?1:0),0)
+ const words=value=>new Set(value.match(/[\p{L}\p{N}+#]+/gu)||[])
+ const heading=words(head),body=words(text)
+ const relevance=keys.reduce((n,k)=>n+(heading.has(k)?5:body.has(k)?2:head.includes(k) ? 0.25 : 0),0)
+  + (title.toLowerCase()===term.toLowerCase()?6:0)
  const score=4/(1+index*.16)+(j===0 ? 0.7 : 0)+relevance
  const key=u.href.split('#')[0].replace(/\/$/,'')
  const old=ranked.get(key)
@@ -92,7 +101,7 @@ async function results(term,source='Web',saved=null){
  form.onsubmit=e=>{e.preventDefault();if(field.value.trim())openPage(field.value.trim(),source)}
  const tabs=add(tools,'div','','tabs')
  for(let name of ['Web','Wikipedia','Stack Overflow','Arcade','Music']){
- btn(tabs,name,()=>results(term,name),source===name?'active':'')
+ btn(tabs,name,()=>results(field.value.trim()||term,name),source===name?'active':'')
  }
  const local=source==='Arcade'
  const list=add(content,'div')
@@ -113,6 +122,13 @@ async function results(term,source='Web',saved=null){
  }
  const note=add(list,'p','Searching '+source+'…')
  if(source==='Web'){
+ const more=add(tools,'div','','providerActions')
+ add(more,'small','Other engines')
+ for(const engine of ['Google','Brave']){
+ const option=link(more,engine+' ↗',engineURL(engine,term))
+ option.title='Search '+engine+' in a new browser tab'
+ field.addEventListener('input',()=>option.href=engineURL(engine,field.value.trim()||term))
+ }
  const timeout=setTimeout(()=>controller.abort(),12000)
  const alternative=()=>{
  const foot=add(list,'div','','altSearch')
