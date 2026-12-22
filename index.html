@@ -30,7 +30,7 @@ input::placeholder{color:#aaa9c5}
 @media(max-width:550px){#engine{max-width:80px;font-size:12px;padding-left:0}}
 </style>
 <header><div class="mark">RannyWeb</div><div id="tabs" aria-label="Open tabs"></div><button id="new" title="New tab"></button></header>
-<form><button id="back" type="button" title="Back"></button><button id="next" type="button" title="Forward"></button><button id="refresh" type="button" title="Reload"></button><button id="home" type="button" title="Home"></button><div id="address"><select aria-label="Search engine" id="engine"><option value="Web">Web</option><option value="Google">Google ↗</option><option value="Brave">Brave ↗</option></select><input placeholder="Search the web or enter a URL" aria-label="Address or search" autocomplete="off" required><button title="Go"></button></div></form>
+<form><button id="back" type="button" title="Back"></button><button id="next" type="button" title="Forward"></button><button id="refresh" type="button" title="Reload"></button><button id="home" type="button" title="Home"></button><div id="address"><select aria-label="Search engine" id="engine"><option value="Web">Web</option><option>Wikipedia</option><option>Stack Overflow</option></select><input placeholder="Search the web or enter a URL" aria-label="Address or search" autocomplete="off" required><button title="Go"></button></div></form>
 <div id="pages"></div>
 <script>
 const $=id=>document.getElementById(id),field=document.querySelector('input'),tabs=[]
@@ -40,7 +40,7 @@ document.querySelector('.mark').insertAdjacentHTML('afterbegin',icon('moon'))
 document.querySelectorAll('button').forEach(b=>{b.innerHTML=icon(b.id||'find');b.setAttribute('aria-label',b.title)})
 let active
 function setEngine(name){
- if(!['Web','Google','Brave'].includes(name))name='Web'
+ if(!['Web','Wikipedia','Stack Overflow'].includes(name))name='Web'
  $('engine').value=name
  sessionStorage.rannyEngine=name
  field.placeholder=name==='Web'?'Search the web or enter a URL':'Search '+name+' here or enter a URL'
@@ -76,7 +76,7 @@ function newTab(value='',musicFirst=false){
  }
  tabs.push(t)
  frame.title='RannyWeb tab';frame.allow='autoplay; encrypted-media; fullscreen'
- frame.src='./pane.html?v=web6'
+ frame.src='./pane.html?v=web7'
  frame.onload=()=>{if(musicFirst){musicFirst=false;t.frame.contentWindow.music()}else if(t.initial){t.frame.contentWindow.submitQuery(t.initial);t.initial=''}}
  $('pages').append(frame)
  activate(t)
@@ -112,33 +112,5 @@ document.querySelector('form').onsubmit=e=>{
  else active.initial=s
  field.blur()
 }
-function saveForBack(){
- const snapshot=tabs.map(t=>{
- const e=t.stack[t.pos]
- const prev=t.stack.slice(0,t.pos).reverse().find(x=>x.type?.startsWith('search-'))
- return {last:prev?{term:prev.value,source:prev.type.slice(7)}:null,value:e?.value||'',type:e?.type,title:e?.title,scroll:t.frame.contentDocument?.getElementById('content')?.scrollTop||0}
- })
- history.replaceState({rannyReturn:snapshot,active:tabs.indexOf(active)},'')
-}
-const saved=history.state
-if(saved?.rannyReturn?.length&&performance.getEntriesByType('navigation')[0]?.type==='back_forward'){
- history.replaceState(null,'')
- for(const route of saved.rannyReturn){
- newTab()
- const t=active
- t.frame.addEventListener('load',async()=>{
- const w=t.frame.contentWindow
- if(route.type?.startsWith('search-'))await w.results(route.value,route.type.slice(7))
- else if(route.type==='page'){
- const back=route.last?()=>w.results(route.last.term,route.last.source):null
- if(back)t.stack.push({title:route.last.term,value:route.last.term,type:'search-'+route.last.source,restore:back}),t.pos++
- await w.openPage(route.value,'Web','',back)
- }
- else if(route.title==='Music')w.music()
- else if(route.title==='Arcade')w.games()
- if(w.document.getElementById('content'))w.document.getElementById('content').scrollTop=route.scroll
- },{once:true})
- }
- activate(tabs[saved.active]||tabs[0])
-}else newTab('',location.hash==='#music')
+newTab('',location.hash==='#music')
 </script></html>

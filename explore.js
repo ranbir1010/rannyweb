@@ -55,23 +55,11 @@ async function fetchWeb(query,signal){
  if(!Array.isArray(data))throw Error()
  return data
 }
-function visitHere(url){
- const u=safeWebURL(url)
- if(!u)return
- if(parent!==window&&parent.saveForBack)parent.saveForBack()
- window.top.location.href=u.href
-}
-function directLink(el,title,url){
- const a=link(el,title,url)
- a.target='_top'
- a.rel='noreferrer noopener'
- a.addEventListener('click',()=>{if(parent!==window&&parent.saveForBack)parent.saveForBack()})
- return a
-}
-function engineURL(name,term){
- const url=new URL(name==='Brave'?'https://search.brave.com/search':'https://www.google.com/search')
- url.searchParams.set('q',term)
- return url.href
+function copyAddress(el,url){
+ const button=btn(el,'Copy link',async()=>{
+ try{await navigator.clipboard.writeText(url);button.textContent='Copied'}
+ catch{const input=add(el,'input');input.value=url;input.readOnly=true;input.select();button.remove()}
+ })
 }
 async function webSearch(term,signal){
  const {domain,keys,queries}=queryParts(term)
@@ -135,19 +123,7 @@ async function results(term,source='Web',saved=null){
  }
  const note=add(list,'p','Searching '+source+'…')
  if(source==='Web'){
- const more=add(tools,'div','','providerActions')
- add(more,'small','Leave RannyWeb in this tab')
- for(const engine of ['Google','Brave']){
- const option=directLink(more,engine+' ↗',engineURL(engine,term))
- option.title='Search '+engine+' in this browser tab'
- field.addEventListener('input',()=>option.href=engineURL(engine,field.value.trim()||term))
- }
  const timeout=setTimeout(()=>controller.abort(),12000)
- const alternative=()=>{
- const foot=add(list,'div','','altSearch')
- add(foot,'small','Want a different index?')
- directLink(foot,'Continue to DuckDuckGo in this tab','https://duckduckgo.com/?q='+encodeURIComponent(term))
- }
  try{
  const hits=saved?.hits||await webSearch(term,controller.signal)
  if(view!==v)return
@@ -158,7 +134,7 @@ async function results(term,source='Web',saved=null){
  const card=btn(row,'',()=>{
  const position=content.scrollTop
  const back=()=>results(term,'Web',{hits,position})
- openPage(u.href,'Web',term,back)
+ openPage(u.href,'Web',term,back,{hits,term})
  },'hit webHit')
  const host=add(card,'small',u.hostname)
  if(u.pathname!=='/')host.append('  '+u.pathname)
@@ -166,17 +142,13 @@ async function results(term,source='Web',saved=null){
  if(summary)add(card,'span',summary.slice(0,320))
  const actions=add(row,'div','','rowTools')
  if(parent!==window&&parent.newTab)btn(actions,'+ Tab',()=>parent.newTab(u.href),'').title='Preview in a new RannyWeb tab'
- const original=directLink(actions,'Visit site',u.href)
- original.className='direct'
- original.title='Leave RannyWeb to visit '+u.hostname+' in this browser tab'
+ copyAddress(actions,u.href)
  }
- alternative()
  if(saved)content.scrollTop=saved.position
  }catch{
  if(view!==v)return
  note.textContent='Could not reach Mwmbl. Check your connection or try another search provider.'
  btn(list,'Retry',()=>results(term,'Web'))
- alternative()
  }finally{clearTimeout(timeout)}
  return
  }
@@ -195,20 +167,32 @@ async function results(term,source='Web',saved=null){
  item(plain(hit.title),summary.slice(0,200)+'…',()=>{
  if(wikiMode)openPage('https://en.wikipedia.org/wiki/'+encodeURIComponent(hit.title.replaceAll(' ','_')),source,term)
  else{
- show('Stack Overflow')
+ const version=show('Stack Overflow')
  btn(bottom,'Results',()=>results(term,source))
- directLink(bottom,'View answers',hit.link)
+ copyAddress(bottom,hit.link)
  add(content,'h2',plain(hit.title));add(content,'p',summary)
  add(content,'small','Question by '+plain(hit.owner?.display_name||'Community')+' · Stack Overflow')
  link(content,'CC BY-SA '+(hit.content_license||'').split(' ').pop(),'https://creativecommons.org/licenses/by-sa/'+(hit.content_license||'CC BY-SA 4.0').split(' ').pop()+'/')
+ const status=add(content,'h3','Loading answers…')
+ fetch('https://api.stackexchange.com/2.3/questions/'+hit.question_id+'/answers?site=stackoverflow&filter=withbody&sort=votes&order=desc',{credentials:'omit',signal:AbortSignal.timeout(12000)})
+ .then(r=>r.json()).then(({items})=>{
+ if(version!==view)return
+ status.textContent=items.length?'Top answers':'No answers yet'
+ for(const answer of items){
+ add(content,'h3',(answer.is_accepted?'Accepted · ':'')+answer.score+' votes')
+ add(content,'p',plain(answer.body))
+ add(content,'small',plain(answer.owner?.display_name||'Community')+' · Stack Overflow · '+answer.content_license)
+ copyAddress(content,'https://stackoverflow.com/a/'+answer.answer_id)
+ }
+ }).catch(()=>status.textContent='Answers unavailable')
  }
  })
  }
  }catch{note.textContent=source+' is unavailable. Try another source or retry.';btn(list,'Retry',()=>results(term,source))}
 }
-function preview(u,isGame=false,back=null){
+function preview(u,isGame=false,back=null,context=null){
  show(isGame?'Game preview':'Web viewer',isGame?'games':'home')
- record(u.hostname,u.href,()=>preview(u,isGame,back),'page')
+ record(u.hostname,u.href,()=>preview(u,isGame,back,context),'page')
  const panel=$('panel')
  panel.classList.add('wide')
  cleanup=()=>panel.classList.remove('wide')
@@ -220,16 +204,32 @@ function preview(u,isGame=false,back=null){
  field.onfocus=()=>field.select()
  add(bar,'button','Go')
  bar.onsubmit=e=>{e.preventDefault();openPage(field.value.trim(),'Web','',back)}
- const notice=add(content,'div','','webNotice')
+ let area=content,selected
+ if(context){
+ const grid=add(content,'div','','viewerGrid')
+ const rail=add(grid,'div','','resultRail')
+ const {hits,term}=context
+ for(const hit of hits){
+ const card=btn(rail,'',()=>openPage(hit.u.href,'Web',term,back,context),'hit')
+ add(card,'small',hit.u.hostname)
+ add(card,'strong',hit.title)
+ if(hit.summary)add(card,'span',hit.summary.slice(0,200))
+ if(hit.u.href===u.href){selected=hit;card.setAttribute('aria-current','page');card.disabled=true}
+ }
+ area=add(grid,'article')
+ rail.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+ }
+ const notice=add(area,'div','','webNotice')
  const explain=add(notice,'div')
  add(explain,'strong',u.hostname)
- add(explain,'small','Blank or refused? Visit site opens the original in this browser tab. Use Back to return.')
- directLink(notice,'Visit site',u.href)
- const f=add(content,'iframe')
+ if(selected?.summary)add(explain,'small',selected.summary.slice(0,360),'excerpt')
+ add(explain,'small','Some sites block previews. Try Read text if the page is blank.')
+ copyAddress(notice,u.href)
+ const f=add(area,'iframe')
  f.title=u.hostname;f.referrerPolicy='no-referrer'
  f.setAttribute('sandbox','allow-scripts allow-forms allow-presentation')
  f.src=u.href
- const reader=add(content,'section','','readPage')
+ const reader=add(area,'section','','readPage')
  reader.hidden=true
  let pending
  cleanup=()=>{pending?.abort();panel.classList.remove('wide')}
@@ -269,7 +269,7 @@ function preview(u,isGame=false,back=null){
  for(const node of nodes.slice(0,500))add(reader,node.tagName.startsWith('H')?'h3':'p',node.textContent.trim())
  }
  reader.dataset.ready='1'
- }catch{if(!ctrl.signal.aborted)hint.textContent='This page does not provide readable text to RannyWeb. Choose Visit site to open the original here.'}
+ }catch{if(!ctrl.signal.aborted)hint.textContent='This page does not provide readable text to RannyWeb. Try another result or copy the link.'}
  })
  btn(bottom,'Reload',()=>{pending?.abort();f.src=u.href;reader.hidden=true;delete reader.dataset.ready;f.hidden=false;toggle.textContent='Read text'})
 }
