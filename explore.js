@@ -80,7 +80,9 @@ async function webSearch(term,signal){
  return [...ranked.values()].sort((a,b)=>b.score-a.score)
 }
 async function results(term,source='Web',saved=null){
+ if(source==='Music')return music(term)
  const v=show('Search')
+ record(term,term,()=>results(term,source),'search-'+source)
  $('panel').classList.add('searching')
  const controller=new AbortController()
  cleanup=()=>{controller.abort();$('panel').classList.remove('searching')}
@@ -92,20 +94,20 @@ async function results(term,source='Web',saved=null){
  for(let name of ['Web','Wikipedia','Stack Overflow','Arcade','Music']){
  btn(tabs,name,()=>results(term,name),source===name?'active':'')
  }
- const local=source==='Arcade'||source==='Music'
+ const local=source==='Arcade'
  const list=add(content,'div')
  function item(title,summary,action){
  const card=btn(list,'',action,'hit')
  add(card,'strong',title);add(card,'span',summary)
  }
  if(local){
- const entries=source==='Arcade'?arcade:tracks
+ const entries=arcade
  const match=title=>title.toLowerCase().includes(term.toLowerCase())
  const found=entries.some(([title])=>match(title))
  if(!found)add(list,'p','No exact matches. Browse all titles below.')
  for(const [i,[title,,start]] of entries.entries()){
  if(found&&!match(title))continue
- item(title,source==='Arcade'?'Play in RannyWeb':'Kevin MacLeod · '+start,source==='Arcade'?start:()=>music(i))
+ item(title,'Play in RannyWeb',start)
  }
  return
  }
@@ -133,7 +135,9 @@ async function results(term,source='Web',saved=null){
  if(u.pathname!=='/')host.append('  '+u.pathname)
  add(card,'strong',title)
  if(summary)add(card,'span',summary.slice(0,320))
- const original=link(row,'Open ↗',u.href)
+ const actions=add(row,'div','','rowTools')
+ if(parent!==window&&parent.newTab)btn(actions,'New tab',()=>parent.newTab(u.href),'')
+ const original=link(actions,'Open ↗',u.href)
  original.className='direct'
  original.title='Open '+u.hostname+' in a new tab'
  }
@@ -175,12 +179,13 @@ async function results(term,source='Web',saved=null){
 }
 function preview(u,isGame=false,back=null){
  show(isGame?'Game preview':'Web viewer',isGame?'games':'home')
+ record(u.hostname,u.href,()=>preview(u,isGame,back),'page')
  const panel=$('panel')
  panel.classList.add('wide')
  cleanup=()=>panel.classList.remove('wide')
  if(isGame)btn(bottom,'Arcade',games)
  if(back)btn(bottom,'Results',back,'primary')
- const bar=add(content,'form')
+ const bar=add(content,'form');bar.hidden=parent!==window
  const field=add(bar,'input')
  field.value=u.href;field.ariaLabel='Search or enter another URL'
  field.onfocus=()=>field.select()
@@ -193,38 +198,6 @@ function preview(u,isGame=false,back=null){
  add(content,'small','If the site blocks this preview, use Open original. Use the original site for sign-ins.')
  btn(bottom,'Reload',()=>{f.src=u.href})
  link(bottom,'Open original',u.href)
-}
-let player=new Audio(),current=-1,updatePlayer=()=>{}
-function playTrack(i){
- current=(i+tracks.length)%tracks.length
- if(!player.src.endsWith('/tracks/'+tracks[current][1]+'.mp3'))player.src='./tracks/'+tracks[current][1]+'.mp3'
- else player.currentTime=0
- updatePlayer()
- player.play().catch(()=>updatePlayer('Press play to resume, or try another track.'))
-}
-player.onended=()=>playTrack(current+1)
-function music(index){
- show('Music','music')
- const art=add(content,'div','','album')
- art.insertAdjacentHTML('afterbegin',icon('music'))
- const text=add(art,'div'),now=add(text,'h2')
- add(text,'span','Kevin MacLeod')
- player.controls=true;player.preload='metadata';content.append(player)
- const controls=add(content,'div','','row')
- btn(controls,'Previous',()=>playTrack(current-1))
- btn(controls,'Next',()=>playTrack(current+1))
- const repeat=btn(controls,player.loop?'Repeat on':'Repeat off',()=>{player.loop=!player.loop;repeat.textContent=player.loop?'Repeat on':'Repeat off'})
- const note=add(content,'small')
- const rows=tracks.map(([title,file,length],i)=>{
- const row=btn(content,'',()=>playTrack(i),'song')
- add(row,'span',title);add(row,'small',length);return row
- })
- link(content,'Kevin MacLeod · incompetech.com','https://incompetech.com/music/royalty-free/')
- link(content,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/')
- updatePlayer=(msg='')=>{now.textContent=tracks[current][0];note.textContent=msg;rows.forEach((b,i)=>b.classList.toggle('active',current===i))}
- cleanup=()=>{updatePlayer=()=>{}}
- if(Number.isInteger(index))playTrack(index)
- else{if(current<0){current=0;player.src='./tracks/carefree.mp3'}updatePlayer()}
 }
 let localWorker,nano
 function ai(){

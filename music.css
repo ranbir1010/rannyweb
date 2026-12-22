@@ -1,0 +1,73 @@
+body.musicMode{background:#09090c;color:#f9f8fc;--accent:#c060ff}
+.musicMode #sky,.musicMode #motion,.musicMode #panel>header,.musicMode #bottom{display:none}
+.musicMode nav{background:#0c0b0f;border-color:#ffffff0b}
+.musicMode nav .active{background:#9138d5;color:#fff}
+.musicMode nav .active:before{display:none}
+body.musicMode main{padding:0}
+.musicMode #panel{border:0;border-radius:0;padding:0;background:radial-gradient(ellipse at 32% 18%,#17151e,transparent 57%),#09090c;backdrop-filter:none;width:100%;max-width:none;height:100%;gap:0}
+.musicMode #content{overflow:hidden;scrollbar-gutter:auto}
+.musicShell{height:100%;display:flex;flex-direction:column;font:14px system-ui,sans-serif}
+.musicShell button{font-weight:550;color:#d9d6e0}
+.musicShell small,.musicShell p,.mReason,.mHead{color:#adaab6;font-size:13px}
+.musicBar,.mnav,.mFilter,.mLinks,.mIntro,.mActions,.mLine,.mPick,.mHead,.mControls,.mInfo{display:flex;align-items:center}
+.musicBar{gap:22px;padding:15px 4%;background:#0b0a0ee8;border-bottom:1px solid #ffffff08}
+.musicBar>strong{color:#bf6aff;font-size:23px;letter-spacing:-1px}
+.mnav,.mFilter{gap:5px}
+.mnav button,.mFilter button{padding:8px 17px;border-radius:30px}
+.mnav button.active,.mFilter button.active{background:linear-gradient(120deg,#9433eb,#b551ee);color:white}
+.musicMode #panel .musicBar form{margin-left:auto;min-height:38px;padding:3px 6px 3px 14px;border:1px solid #ffffff12;box-shadow:none;border-radius:30px;background:#ffffff07;width:min(32vw,380px)}
+.musicBar form input{font-size:14px}
+.musicBar form svg{width:17px;color:#bfb9cc}
+.musicMode #panel .musicBar form button{padding:6px 13px;border-radius:22px;background:#ffffff10;color:#f3eaff}
+.mMain{overflow:auto;flex:1;scrollbar-width:thin;padding:24px 6% 60px;min-height:0}
+.mMain>*{max-width:1240px;margin-inline:auto}
+.mHero{display:grid;grid-template-columns:1.26fr 1fr;gap:5%;padding:22px 0 36px;border-bottom:1px solid #ffffff16}
+.mIntro{gap:clamp(16px,2vw,35px)}
+.collage{display:grid;grid-template-columns:1fr 1fr;width:clamp(160px,18vw,285px);aspect-ratio:1;flex:none;border-radius:16px;overflow:hidden;box-shadow:0 18px 65px #0009;align-content:start}
+.artwork{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:1;background:linear-gradient(145deg,#7938a4,#221a39);width:42px;border-radius:6px;flex:none}
+.artwork img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.collage .artwork{width:100%;border-radius:0}
+.mMeta h1{font-size:clamp(32px,3.15vw,58px);letter-spacing:-.058em;margin:10px 0 0;text-shadow:none;line-height:1.1}
+.mMeta p{margin:9px 0 20px}
+.mActions{gap:8px;flex-wrap:wrap}
+.musicShell .mc{padding:9px;border-radius:24px;gap:6px}
+.mc svg{width:17px;height:17px;stroke-width:1.65}
+.mActions .mc{background:#ffffff0b;padding:12px}
+.mActions .mPlay{background:linear-gradient(115deg,#a432fd,#d653e9);padding:13px 25px;color:white;box-shadow:0 5px 25px #ab41ed33}
+.mPlay svg,.liked svg{fill:currentColor}
+.musicShell .liked,.musicShell .playing strong{color:#d174ff}
+.mLinks{margin-top:16px;gap:12px;flex-wrap:wrap}
+.mLinks .mc{font-size:12px;padding:6px 0}
+.mLinks svg{width:14px}
+.mUp>strong{color:#c766ff;letter-spacing:1.5px;font-size:12px}
+.mUp .mRows{margin-top:8px}
+.mLine{gap:4px;border-radius:9px}
+.mLine:hover,.mLine.playing{background:#ffffff08}
+.mPick{flex:1;min-width:0;text-align:left;padding:6px 9px;gap:14px;justify-content:start}
+.up .artwork{width:34px}
+.up .mPick{padding:5px 2px}
+.musicShell .mPick:hover{background:none}
+.mNumber{width:22px;text-align:center;flex:none}
+.mName{flex:1;min-width:0}
+.mName strong,.mName small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.mName strong{font-size:14px;color:#fbf9ff;letter-spacing:-.24px}
+.mName small{font-weight:400;font-size:12px;margin-top:2px}
+.mReason{width:30%;font-weight:400}
+.mTime{min-width:38px;text-align:right;font-weight:400}
+.musicMode #content .mMain h3{font-size:23px;margin:32px 0 18px}
+.mHead{padding:8px 9px 13px;border-bottom:1px solid #ffffff0e;margin-bottom:8px}
+.mHead span:first-child{width:36px;text-align:center}
+.mHead span:nth-child(2){flex:1;margin-left:53px}
+.mHead span:last-child{width:calc(30% + 86px)}
+.mDock{background:#121018;padding:7px 5%;border-top:1px solid #332a43;max-height:48%;overflow:auto}
+.mControls{gap:6px;margin-bottom:5px}
+.mDock iframe,.mDock audio{width:100%;border:0;background:transparent;margin:0;display:block}
+.mInfo{justify-content:space-between}
+.musicMode #content .mInfo a{font-size:12px;padding:7px;white-space:nowrap}
+.mNotice{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#753ab0;padding:10px 19px;border-radius:24px;pointer-events:none}
+.mFilter{overflow:auto;scrollbar-width:thin}
+.mFilter button{white-space:nowrap}
+@media(max-width:1120px){.mMain{padding:20px 3% 40px}.mHero{gap:3%}.mIntro{gap:14px}.mLinks{gap:4px}.collage{width:16vw}.mActions .mPlay{padding:12px 19px}.musicBar{gap:10px}}
+@media(max-width:940px){.mHero{display:block;padding-top:6px}.collage{width:min(32vw,230px)}.mIntro{gap:5%}.mUp{margin-top:26px}.mMeta h1{font-size:40px}.mLinks{gap:12px}.mMain{padding-inline:5%}.mnav button{padding:8px 11px}.mReason,.mHead span:last-child{display:none}}
+@media(max-width:700px){body.musicMode main{padding-bottom:66px}.musicBar{flex-wrap:wrap;padding:9px 4%}.musicMode #panel .musicBar form{width:100%;padding:1px 5px 1px 12px}.musicBar>strong{font-size:20px}.mnav{margin-left:auto}.mnav button,.mFilter button{font-size:13px;padding:7px 10px}.mIntro{gap:13px}.collage{width:33vw}.mMeta h1{font-size:clamp(24px,7vw,34px)}.mMeta p{display:none}.mMeta>small{font-size:11px}.mActions{margin-top:12px;gap:3px}.mActions .mc{padding:8px}.mActions .mPlay{padding:9px 13px}.mLinks{gap:2px;margin-top:5px}.mLinks .mc{font-size:11px;padding:3px}.mPick{gap:7px;padding:6px 0}.mNumber{width:16px}.mLine{gap:0}.mLine .mc{padding:7px}.mDock{padding:5px 3%}.mControls{gap:1px}.mInfo small{font-size:11px}.mMain{padding:15px 4% 36px}.mHero{padding-bottom:20px}.mHead span:nth-child(2){margin-left:26px}}
+.musicBar form button{flex:none;white-space:nowrap}.musicBar form input{flex:1;min-width:0}.musicShell .mLine:hover .mPick strong{color:#e6baff}
